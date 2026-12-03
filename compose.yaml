@@ -19,6 +19,20 @@ services:
       retries: 12
       start_period: 30s
 
+  api:
+    build:
+      context: ./prueba-tecnica
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=MaintenanceDb;User Id=sa;Password=${DB_PASSWORD:-Dev_Passw0rd_2026};TrustServerCertificate=True;Encrypt=True"
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
   dev:
     image: mcr.microsoft.com/dotnet/sdk:10.0
     working_dir: /workspace
@@ -28,8 +42,6 @@ services:
       DOTNET_NOLOGO: "1"
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=MaintenanceDb;User Id=sa;Password=${DB_PASSWORD:-Dev_Passw0rd_2026};TrustServerCertificate=True;Encrypt=True"
-    ports:
-      - "${APP_PORT:-8080}:8080"
     volumes:
       - .:/workspace
       - nuget-cache:/root/.nuget/packages
