@@ -14,7 +14,7 @@ public class MaintenanceRequestsController : ControllerBase
     {
         _service = service;
     }
-
+    //POST: api/maintenance-requests
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] CreateMaintenanceRequestDto dto)
@@ -34,7 +34,7 @@ public class MaintenanceRequestsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
-
+    //POST: api/maintenance-requests/{id}/visits
     [HttpPost("{id:int}/visits")]
     public async Task<IActionResult> CreateVisit(
         int id,
@@ -45,6 +45,27 @@ public class MaintenanceRequestsController : ControllerBase
             var result = await _service.CreateVisitAsync(id, dto);
 
             return StatusCode(StatusCodes.Status201Created, result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+    // PATCH: api/maintenance-requests/{id}/status
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateStatus(
+        int id,
+        [FromBody] UpdateMaintenanceRequestStatusDto dto)
+    {
+        try
+        {
+            var result = await _service.UpdateStatusAsync(id, dto);
+
+            return Ok(result);
         }
         catch (KeyNotFoundException ex)
         {

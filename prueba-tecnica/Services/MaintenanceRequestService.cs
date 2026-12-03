@@ -134,4 +134,98 @@ public class MaintenanceRequestService
         Cost = visit.Cost
     };
 }
+
+public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
+    int maintenanceRequestId,
+    UpdateMaintenanceRequestStatusDto dto)
+{
+    // Buscar la solicitud.
+    var request = await _context.MaintenanceRequests
+        .FirstOrDefaultAsync(r => r.Id == maintenanceRequestId);
+
+    if (request == null)
+    {
+        throw new KeyNotFoundException(
+            "La solicitud de mantenimiento no existe.");
+    }
+
+    bool validTransition = (request.Status, dto.Status) switch
+    {
+        (RequestStatus.Open, RequestStatus.Assigned) => true,
+        (RequestStatus.Open, RequestStatus.Cancelled) => true,
+        (RequestStatus.Assigned, RequestStatus.InProgress) => true,
+        (RequestStatus.Assigned, RequestStatus.Cancelled) => true,
+        (RequestStatus.InProgress, RequestStatus.Closed) => true,
+        _ => false
+    };
+
+    if (!validTransition)
+    {
+        throw new InvalidOperationException(
+            "La transición de estado solicitada no está permitida.");
+    }
+
+    if (dto.Status == RequestStatus.Assigned)
+    {
+        if (!dto.TechnicianId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "Debe especificar un técnico para asignar la solicitud.");
+        }
+
+        var technician = await _context.Technicians
+            .FirstOrDefaultAsync(t => t.Id == dto.TechnicianId.Value);
+
+        if (technician == null)
+        {
+            throw new KeyNotFoundException(
+                "El técnico especificado no existe.");
+        }
+
+        if (!technician.IsActive)
+        {
+            throw new InvalidOperationException(
+                "No se puede asignar una solicitud a un técnico inactivo.");
+        }
+
+        request.AssignedTechnicianId = technician.Id;
+    }
+    else if (dto.TechnicianId.HasValue)
+    {
+        throw new InvalidOperationException(
+            "Solo debe especificar un técnico al asignar una solicitud.");
+    }
+
+
+    if (dto.Status == RequestStatus.Closed)
+    {
+        bool hasVisits = await _context.Visits
+            .AnyAsync(v => v.MaintenanceRequestId == maintenanceRequestId);
+
+        if (!hasVisits)
+        {
+            throw new InvalidOperationException(
+                "No se puede cerrar una solicitud sin registrar al menos una visita.");
+        }
+
+        request.ClosedAt = DateTime.Now;
+    }
+
+    // Actualizar el estado.
+    request.Status = dto.Status;
+
+    await _context.SaveChangesAsync();
+
+    return new MaintenanceRequestResponseDto
+    {
+        Id = request.Id,
+        UnitId = request.UnitId,
+        ReportedByTenantId = request.ReportedByTenantId,
+        Category = request.Category,
+        Priority = request.Priority,
+        Status = request.Status,
+        Description = request.Description,
+        CreatedAt = request.CreatedAt
+    };
+}
 }
