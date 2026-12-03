@@ -27,6 +27,7 @@ services:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=MaintenanceDb;User Id=sa;Password=${DB_PASSWORD:-Dev_Passw0rd_2026};TrustServerCertificate=True;Encrypt=True"
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:
