@@ -13,6 +13,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddControllers();
 builder.Services.AddScoped<MaintenanceRequestService>();
 builder.Services.AddScoped<PropertyService>();
+builder.Services.AddScoped<TenantService>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
