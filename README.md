@@ -156,3 +156,64 @@ Después de la entrega puede haber una sesión técnica para revisar la solució
 ## Dudas
 
 Si algo no está claro, toma un supuesto razonable, documéntalo en tu README y continúa. El manejo de la ambigüedad también se evalúa.
+
+## Cómo ejecutar y probar esta solución
+
+### Requisitos
+
+- Docker Desktop o Docker Engine con Docker Compose.
+
+Desde la raíz del repositorio, levanta SQL Server y la API:
+
+```bash
+docker compose up --build -d
+```
+
+Compose espera a que SQL Server esté listo. Al iniciar, la API aplica las migraciones de EF Core y carga los datos de prueba si la base está vacía. La documentación interactiva queda disponible en <http://localhost:8080/swagger>.
+
+Para revisar el estado y los logs:
+
+```bash
+docker compose ps
+docker compose logs -f api
+```
+
+Compose usa por defecto los mismos valores que aparecen en `.env.example`. Si necesitas cambiar puertos o contraseña, copia ese archivo como `.env` en la raíz y modifica sus valores antes de iniciar los contenedores.
+
+Para detener los servicios sin borrar la base de datos:
+
+```bash
+docker compose down
+```
+
+Para borrar también los datos persistidos y volver a ejecutar migraciones y seed desde cero:
+
+```bash
+docker compose down -v
+```
+
+### Endpoints
+
+Puedes probarlos desde Swagger usando los datos que carga el seed. Los enums se reciben como números:
+
+- `Priority`: `1` Low, `2` Medium, `3` High, `4` Urgent.
+- `RequestStatus`: `1` Open, `2` Assigned, `3` InProgress, `4` Closed, `5` Cancelled.
+
+| Método y ruta | Uso |
+| --- | --- |
+| `POST /api/maintenance-requests` | Crear solicitud. Body: `{"unitId":1,"reportedByTenantId":1,"category":"Plomería","priority":3,"description":"Fuga en la cocina"}`. `CreatedAt` se asigna en el servidor. |
+| `POST /api/maintenance-requests/{id}/visits` | Registrar visita. Body: `{"technicianId":1,"notes":"Se reparó la fuga","cost":500}`. La fecha de visita se asigna en el servidor. |
+| `PATCH /api/maintenance-requests/{id}/status` | Cambiar estado. Para asignar un técnico: `{"status":2,"technicianId":1}`. |
+| `GET /api/maintenance-requests?page=1&pageSize=10&status=2&priority=3&propertyId=1&from=2026-01-01&to=2026-12-31` | Listado paginado con filtros opcionales. |
+| `GET /api/properties/{id}/units` | Unidades y arrendatario vigente del edificio. |
+| `GET /api/tenants/{id}/history` | Contratos e historial de solicitudes del arrendatario. |
+| `GET /api/reports/properties-summary?from=2026-01-01&to=2026-12-31` | Resumen de solicitudes, tiempos y costos por edificio. |
+| `GET /api/reports/technicians-workload` | Carga de trabajo y visitas por técnico activo. |
+
+### Errores
+
+- `400 Bad Request`: entrada inválida, filtros fuera de rango o datos requeridos ausentes.
+- `404 Not Found`: no existe la solicitud, unidad, técnico o arrendatario indicado.
+- `409 Conflict`: la operación contradice el estado actual, por ejemplo una transición no permitida, un inquilino sin contrato vigente, intentar cerrar sin visitas o asignar un técnico inactivo.
+
+Los errores de negocio devuelven un objeto con la propiedad `message`. Las validaciones automáticas del modelo se devuelven como detalles de validación de ASP.NET Core.

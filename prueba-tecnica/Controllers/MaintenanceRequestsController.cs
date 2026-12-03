@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using prueba_tecnica.DTOs;
+using prueba_tecnica.Exceptions;
 using prueba_tecnica.Services;
 using prueba_tecnica.Enums;
 namespace prueba_tecnica.Controllers;
@@ -29,6 +30,10 @@ public class MaintenanceRequestsController : ControllerBase
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (ConflictException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
@@ -50,6 +55,10 @@ public class MaintenanceRequestsController : ControllerBase
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (ConflictException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
@@ -70,6 +79,10 @@ public class MaintenanceRequestsController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (ConflictException ex)
+        {
+            return Conflict(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {

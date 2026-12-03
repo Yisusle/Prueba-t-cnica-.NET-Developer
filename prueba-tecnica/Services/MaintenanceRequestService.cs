@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using prueba_tecnica.Data;
 using prueba_tecnica.DTOs;
 using prueba_tecnica.Enums;
+using prueba_tecnica.Exceptions;
 using prueba_tecnica.Models;
 
 namespace prueba_tecnica.Services;
@@ -40,7 +41,7 @@ public async Task<MaintenanceRequestResponseDto> CreateAsync(
 
     if (activeLeaseCount > 1)
     {
-        throw new InvalidOperationException(
+        throw new ConflictException(
             "La unidad tiene más de un contrato vigente. No se puede registrar la solicitud.");
     }
 
@@ -54,7 +55,7 @@ public async Task<MaintenanceRequestResponseDto> CreateAsync(
 
     if (!hasActiveLease)
     {
-        throw new InvalidOperationException(
+        throw new ConflictException(
             "El inquilino no tiene un contrato activo para esta unidad.");
     }
 
@@ -105,7 +106,7 @@ public async Task<MaintenanceRequestResponseDto> CreateAsync(
     if (request.Status != RequestStatus.Assigned &&
         request.Status != RequestStatus.InProgress)
     {
-        throw new InvalidOperationException(
+        throw new ConflictException(
             "Solo se pueden registrar visitas en solicitudes asignadas o en progreso.");
     }
 
@@ -121,7 +122,7 @@ public async Task<MaintenanceRequestResponseDto> CreateAsync(
 
     if (!technician.IsActive)
     {
-        throw new InvalidOperationException(
+        throw new ConflictException(
             "No se pueden asignar visitas a un técnico inactivo.");
     }
 
@@ -176,7 +177,7 @@ public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
 
     if (!validTransition)
     {
-        throw new InvalidOperationException(
+        throw new ConflictException(
             "La transición de estado solicitada no está permitida.");
     }
 
@@ -199,7 +200,7 @@ public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
 
         if (!technician.IsActive)
         {
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "No se puede asignar una solicitud a un técnico inactivo.");
         }
 
@@ -219,7 +220,7 @@ public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
 
         if (!hasVisits)
         {
-            throw new InvalidOperationException(
+            throw new ConflictException(
                 "No se puede cerrar una solicitud sin registrar al menos una visita.");
         }
 
