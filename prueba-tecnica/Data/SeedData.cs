@@ -199,8 +199,8 @@ public static class SeedData
 
         var categories = new[]
         {
-            "Plumbing",
-            "Electrical",
+            "Plomeria",
+            "Electricidad",
             "General"
         };
 
@@ -241,7 +241,7 @@ public static class SeedData
                     Category = categories[requestNumber % categories.Length],
                     Priority = priorities[requestNumber % priorities.Length],
                     Status = status,
-                    Description = $"Maintenance request #{requestNumber + 1}",
+                    Description = $"Solicitud de mantenimiento #{requestNumber + 1}",
                     CreatedAt = createdAt,
                     ClosedAt = closedAt
                 });
@@ -269,7 +269,7 @@ public static class SeedData
 
             int technicianId = request.AssignedTechnicianId
                 ?? throw new InvalidOperationException(
-                    "A request with visits must have an assigned technician.");
+                    "Una solicitud con visitas debe tener un técnico asignado.");
 
             int visitCount = request.Status == RequestStatus.Closed
                 ? 1 + (i % 3)
@@ -300,7 +300,7 @@ public static class SeedData
                     MaintenanceRequestId = request.Id,
                     TechnicianId = technicianId,
                     VisitDate = visitDate,
-                    Notes = $"Maintenance visit #{j + 1}",
+                    Notes = $"Visita de mantenimiento #{j + 1}",
                     Cost = 500 + (i * 25) + (j * 150)
                 });
             }

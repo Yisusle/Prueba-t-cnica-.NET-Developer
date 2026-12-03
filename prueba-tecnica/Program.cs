@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using prueba_tecnica.Data;
+using prueba_tecnica.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -9,6 +10,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddControllers();
+builder.Services.AddScoped<MaintenanceRequestService>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -27,5 +30,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapControllers();
 
 app.Run();
