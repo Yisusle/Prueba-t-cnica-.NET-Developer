@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using prueba_tecnica.DTOs;
 using prueba_tecnica.Services;
-
+using prueba_tecnica.Enums;
 namespace prueba_tecnica.Controllers;
 
 [ApiController]
@@ -76,4 +76,36 @@ public class MaintenanceRequestsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+
+    // GET: api/maintenance-requests
+    [HttpGet]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] RequestStatus? status = null,
+        [FromQuery] Priority? priority = null,
+        [FromQuery] int? propertyId = null,
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null)
+    {
+        try
+        {
+            var result = await _service.GetAllAsync(
+                page,
+                pageSize,
+                status,
+                priority,
+                propertyId,
+                from,
+                to);
+
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
 }

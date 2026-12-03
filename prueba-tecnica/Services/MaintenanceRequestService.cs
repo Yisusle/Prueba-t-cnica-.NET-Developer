@@ -228,4 +228,93 @@ public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
         CreatedAt = request.CreatedAt
     };
 }
+
+
+public async Task<PagedResponseDto<MaintenanceRequestListItemDto>> GetAllAsync(
+    int page,
+    int pageSize,
+    RequestStatus? status,
+    Priority? priority,
+    int? propertyId,
+    DateTime? from,
+    DateTime? to)
+{
+    if (page < 1 || pageSize < 1 || pageSize > 100)
+    {
+        throw new InvalidOperationException(
+            "La página debe ser mayor que cero y el tamaño debe estar entre 1 y 100.");
+    }
+
+    if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
+    {
+        throw new InvalidOperationException(
+            "La fecha inicial no puede ser posterior a la fecha final.");
+    }
+
+    // Consulta inicial.
+    var query = _context.MaintenanceRequests
+        .AsNoTracking()
+        .AsQueryable();
+
+    // Filtros
+    if (status.HasValue)
+    {
+        query = query.Where(r => r.Status == status.Value);
+    }
+
+    if (priority.HasValue)
+    {
+        query = query.Where(r => r.Priority == priority.Value);
+    }
+
+    if (propertyId.HasValue)
+    {
+        query = query.Where(r => r.Unit.PropertyId == propertyId.Value);
+    }
+
+    if (from.HasValue)
+    {
+        query = query.Where(r => r.CreatedAt >= from.Value.Date);
+    }
+
+    if (to.HasValue)
+    {
+        var endDate = to.Value.Date.AddDays(1);
+        query = query.Where(r => r.CreatedAt < endDate);
+    }
+
+    var totalRecords = await query.CountAsync();
+
+    var data = await query
+        .OrderByDescending(r => r.CreatedAt)
+        .ThenByDescending(r => r.Id)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(r => new MaintenanceRequestListItemDto
+        {
+            Id = r.Id,
+            PropertyName = r.Unit.Property.Name,
+            UnitNumber = r.Unit.Number,
+            TenantName = r.ReportedByTenant.FullName,
+            TechnicianName = r.AssignedTechnician != null
+                ? r.AssignedTechnician.FullName
+                : null,
+            Category = r.Category,
+            Priority = r.Priority,
+            Status = r.Status,
+            Description = r.Description,
+            CreatedAt = r.CreatedAt
+        })
+        .ToListAsync();
+
+    return new PagedResponseDto<MaintenanceRequestListItemDto>
+    {
+        Page = page,
+        PageSize = pageSize,
+        TotalRecords = totalRecords,
+        TotalPages = (int)Math.Ceiling((double)totalRecords / pageSize),
+        Data = data
+    };
+}
+
 }
