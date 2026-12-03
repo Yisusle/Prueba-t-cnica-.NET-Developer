@@ -14,6 +14,7 @@ builder.Services.AddControllers();
 builder.Services.AddScoped<MaintenanceRequestService>();
 builder.Services.AddScoped<PropertyService>();
 builder.Services.AddScoped<TenantService>();
+builder.Services.AddScoped<ReportService>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
