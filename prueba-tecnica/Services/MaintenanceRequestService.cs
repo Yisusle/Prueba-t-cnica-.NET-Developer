@@ -71,4 +71,67 @@ public class MaintenanceRequestService
             CreatedAt = request.CreatedAt
         };
     }
+
+    public async Task<VisitResponseDto> CreateVisitAsync(
+    int maintenanceRequestId,
+    CreateVisitDto dto)
+{
+    // Buscar la solicitud.
+    var request = await _context.MaintenanceRequests
+        .FirstOrDefaultAsync(r => r.Id == maintenanceRequestId);
+
+    if (request == null)
+    {
+        throw new KeyNotFoundException(
+            "La solicitud de mantenimiento no existe.");
+    }
+
+    // Verificar que la solicitud permita registrar visitas.
+    if (request.Status != RequestStatus.Assigned &&
+        request.Status != RequestStatus.InProgress)
+    {
+        throw new InvalidOperationException(
+            "Solo se pueden registrar visitas en solicitudes asignadas o en progreso.");
+    }
+
+    // Buscar al técnico.
+    var technician = await _context.Technicians
+        .FirstOrDefaultAsync(t => t.Id == dto.TechnicianId);
+
+    if (technician == null)
+    {
+        throw new KeyNotFoundException(
+            "El técnico especificado no existe.");
+    }
+
+    if (!technician.IsActive)
+    {
+        throw new InvalidOperationException(
+            "No se pueden asignar visitas a un técnico inactivo.");
+    }
+
+    // Crear la visita.
+    var visit = new Visit
+    {
+        MaintenanceRequestId = maintenanceRequestId,
+        TechnicianId = dto.TechnicianId,
+        VisitDate = DateTime.Now,
+        Notes = dto.Notes.Trim(),
+        Cost = dto.Cost
+    };
+
+    await _context.Visits.AddAsync(visit);
+    await _context.SaveChangesAsync();
+
+    // Devolver la visita creada.
+    return new VisitResponseDto
+    {
+        Id = visit.Id,
+        MaintenanceRequestId = visit.MaintenanceRequestId,
+        TechnicianId = visit.TechnicianId,
+        VisitDate = visit.VisitDate,
+        Notes = visit.Notes,
+        Cost = visit.Cost
+    };
+}
 }

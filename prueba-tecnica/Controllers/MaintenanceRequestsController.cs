@@ -34,4 +34,25 @@ public class MaintenanceRequestsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPost("{id:int}/visits")]
+    public async Task<IActionResult> CreateVisit(
+        int id,
+        [FromBody] CreateVisitDto dto)
+    {
+        try
+        {
+            var result = await _service.CreateVisitAsync(id, dto);
+
+            return StatusCode(StatusCodes.Status201Created, result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }
